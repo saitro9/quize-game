@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/tone@14.7.58/build/Tone.js"></script>
+<style>
+/* ===== General Page Styling ===== */
+body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+}
+
+/* ===== Animated Background ===== */
+.wrapper {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to right, #090808 0%, #010780 35%, #c801ff 100%);
+    z-index: -1;
+}
+
+.box div {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background-color: transparent;
+    border: 6px solid rgba(255, 255, 255, 0.8);
+    transform: rotate(45deg);
+}
+
+@keyframes animate {
+    0% {
+        transform: scale(0) translateY(0) rotate(45deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1.5) translateY(-100vh) rotate(405deg);
+        opacity: 0;
+    }
+}
+
+.box div:nth-child(1) { top: 12%; left: 42%; animation: animate 10s linear infinite; }
+.box div:nth-child(2) { top: 70%; left: 50%; animation: animate 7s linear infinite; }
+.box div:nth-child(3) { top: 17%; left: 8%; animation: animate 9s linear infinite; }
+.box div:nth-child(4) { top: 20%; left: 60%; animation: animate 10s linear infinite; }
+.box div:nth-child(5) { top: 67%; left: 10%; animation: animate 6s linear infinite; }
+.box div:nth-child(6) { top: 80%; left: 70%; animation: animate 12s linear infinite; }
+.box div:nth-child(7) { top: 60%; left: 80%; animation: animate 15s linear infinite; }
+.box div:nth-child(8) { top: 32%; left: 25%; animation: animate 16s linear infinite; }
+.box div:nth-child(9) { top: 90%; left: 25%; animation: animate 9s linear infinite; }
+.box div:nth-child(10) { top: 20%; left: 80%; animation: animate 5s linear infinite; }
+
+/* ===== Glassmorphism Styles ===== */
+#quiz-container {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 25px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    animation: fadeIn 0.6s ease;
+    z-index: 1;
+    position: relative;
+    padding-top: 60px;
+}
+
+/* ===== Top Buttons Bar ===== */
+.top-bar {
+    position: absolute;
+    top: 20px;
+    left: 25px;
+    right: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.top-bar.active {
+    visibility: visible;
+    opacity: 1;
+}
+
+.top-bar button {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #a89bf2;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 8px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    font-weight: bold;
+    font-size: 14px;
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.top-bar button:hover {
+    background-color: #a89bf2;
+    color: #050505;
+}
+
+/* ===== Page Transition Animations ===== */
+.page-transition {
+    transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+}
+
+.page-exit {
+    opacity: 0;
+    transform: scale(0.95);
+}
+
+.page-enter {
+    opacity: 0;
+    transform: scale(1.05);
+}
+
+.page-enter-active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.9); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+h1 {
+    font-size: 28px;
+    margin-bottom: 10px;
+    color: #a89bf2;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+}
+
+#timer {
+    font-size: 20px;
+    font-weight: bold;
+    color: #e74c3c;
+}
+
+.question {
+    font-size: 20px;
+    margin: 20px 0;
+    font-weight: bold;
+    text-shadow: 0 0 5px rgba(0,0,0,0.5);
+}
+
+.options-container {
+    pointer-events: auto; /* Default state */
+}
+
+.option {
+    display: block;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    color: rgb(0, 0, 0);
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s ease;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    font-weight: 500;
+}
+
+.option:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.02);
+}
+
+.option.correct {
+    background: rgba(46, 204, 113, 0.5); /* Green with transparency */
+    border: 1px solid #2ecc71;
+}
+
+.option.wrong {
+    background: rgba(231, 76, 60, 0.5); /* Red with transparency */
+    border: 1px solid #e74c3c;
+}
+
+#feedback {
+    margin-top: 10px;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+#final-score {
+    font-size: 22px;
+    font-weight: bold;
+    color: whitesmoke;
+    margin-top: 20px;
+}
+
+#restart-btn, .selection-btn, #back-btn {
+    margin-top: 20px;
+    padding: 12px 24px;
+    font-size: 16px;
+    border: none;
+    background: #3498db;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.selection-btn {
+    background: #9b59b6;
+    margin: 10px;
+}
+
+.selection-btn:hover {
+    background: #8e44ad;
+    transform: scale(1.05);
+}
+
+#restart-btn:hover, #back-btn:hover {
+    background: #2980b9;
+    transform: scale(1.05);
+}
+
+.progress-container {
+    width: 100%;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    margin-top: 15px;
+    height: 15px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.progress-bar {
+    height: 100%;
+    background-color: #2ecc71;
+    border-radius: 10px;
+    width: 0;
+    transition: width 0.4s ease-in-out;
+}
+
+/* New CSS for confetti effect */
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background-color: #f0f;
+  transform: rotate(45deg);
+  animation: confetti-fall 2s ease-out forwards;
+}
+
+@keyframes confetti-fall {
+  from { transform: translateY(-100px) rotate(45deg); opacity: 1; }
+  to { transform: translateY(100vh) rotate(500deg); opacity: 0; }
+}
+
+/* Modal Styling */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+.modal-content {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 30px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.5);
+    animation: modal-pop-in 0.4s ease;
+}
+
+.modal-content p {
+    margin-bottom: 20px;
+    font-size: 18px;
+    color: white;
+}
+
+.modal-content button {
+    background: #e74c3c;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 0 10px;
+    font-weight: bold;
+}
+
+.modal-content button.cancel {
+    background: #8d77a8;
+}
+
+@keyframes modal-pop-in {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.modal-content h2 {
+    color: #a89bf2;
+}
+
+.leaderboard-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+    text-align: left;
+}
+
+.leaderboard-list li {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 10px 15px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.leaderboard-list li strong {
+    color: #2ecc71;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+    #quiz-container, .modal-content {
+        max-width: 95%;
+        padding: 15px;
+    }
+    h1 {
+        font-size: 24px;
+    }
+    .question, .option {
+        font-size: 18px;
+    }
+    #restart-btn, .selection-btn, #back-btn {
+        padding: 10px 20px;
+        font-size: 14px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="box">
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+        <div></div>
+    </div>
+</div>
+
+<div id="quiz-container">
+    <div class="top-bar">
+        <button id="exit-btn">Exit</button>
+        <button id="pause-btn">Pause</button>
+    </div>
+
+    <div id="welcome-screen">
+        <h1>Welcome to the Quiz Game!</h1>
+        <p id="category-prompt">Select a category to begin:</p>
+        <div id="category-selection">
+            <button class="selection-btn" data-category="General Knowledge">General Knowledge</button>
+            <button class="selection-btn" data-category="Programming">Programming</button>
+        </div>
+        <p id="difficulty-prompt" style="display: none;">Now, select a difficulty:</p>
+        <div id="difficulty-selection" style="display: none; flex-direction: column;">
+            <button class="selection-btn" data-difficulty="easy">Easy</button>
+            <button class="selection-btn" data-difficulty="medium">Medium</button>
+            <button class="selection-btn" data-difficulty="hard">Hard</button>
+            <button class="selection-btn" data-difficulty="super_hard">EGO mode</button>
+            <button id="back-btn">Back</button>
+        </div>
+
+        <div id="leaderboard" style="margin-top: 30px;">
+            <h2>Your Personal High Score</h2>
+            <ul id="leaderboard-list" class="leaderboard-list">
+                <li>Loading your high score...</li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="quiz-game" style="display:none;">
+        <h1>Quiz Game</h1>
+        <div class="progress-container">
+            <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <p>Time Left: <span id="timer">10</span> seconds</p>
+        <div id="question-container">
+            <div class="question" id="question"></div>
+            <div id="options" class="options-container"></div>
+            <div id="feedback"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Final Score Modal -->
+<div id="score-modal" class="modal">
+    <div class="modal-content">
+        <h2>Quiz Complete!</h2>
+        <div id="final-score"></div>
+        <p>Correct Answers: <span id="correct-count"></span></p>
+        <p>Wrong Answers: <span id="wrong-count"></span></p>
+        <p id="high-score-message" style="color: #2ecc71; font-weight: bold;"></p>
+        <button id="restart-btn">Play Again</button>
+    </div>
+</div>
+
+<script>
+    // Initialize Tone.js for sound effects
+    const correctSynth = new Tone.Synth({
+        oscillator: { type: "sine" },
+        envelope: {
+            attack: 0.005,
+            decay: 0.1,
+            sustain: 0.05,
+            release: 0.2
+        }
+    }).toDestination();
+
+    const wrongSynth = new Tone.Synth({
+        oscillator: { type: "sawtooth" },
+        envelope: {
+            attack: 0.01,
+            decay: 0.2,
+            sustain: 0,
+            release: 0.1
+        }
+    }).toDestination();
+
+    const allQuestions = {
+    "General Knowledge": {
+        easy: [
+            { question: "Which planet is known as the Red Planet?", options: ["Venus", "Mars", "Jupiter", "Saturn"], answer: "Mars" },
+            { question: "What is the capital of Japan?", options: ["Kyoto", "Osaka", "Tokyo", "Seoul"], answer: "Tokyo" },
+            { question: "How many legs does a spider have?", options: ["Six", "Eight", "Ten", "Four"], answer: "Eight" },
+            { question: "What is the largest ocean on Earth?", options: ["Atlantic Ocean", "Indian Ocean", "Arctic Ocean", "Pacific Ocean"], answer: "Pacific Ocean" },
+            { question: "What is the opposite of 'hot'?", options: ["Cold", "Warm", "Fast", "Tall"], answer: "Cold" },
+            { question: "What is the main color of a school bus?", options: ["Green", "Blue", "Red", "Yellow"], answer: "Yellow" },
+            { question: "What is the name of the biggest planet in our solar system?", options: ["Earth", "Mars", "Jupiter", "Saturn"], answer: "Jupiter" },
+            { question: "How many continents are there?", options: ["5", "6", "7", "8"], answer: "7" },
+            { question: "What is a baby cat called?", options: ["Puppy", "Kitten", "Calf", "Cub"], answer: "Kitten" },
+            { question: "Which season comes after winter?", options: ["Spring", "Summer", "Autumn", "Fall"], answer: "Spring" }
+        ],
+        medium: [
+            { question: "What is the chemical symbol for gold?", options: ["Au", "Ag", "Fe", "Pb"], answer: "Au" },
+            { question: "In which movie would you hear the quote “I'll be back?", options: ["Die Hard", "Terminator", "RoboCop", "Predator"], answer: "Terminator" },
+            { question: "Which country is the largest in the world by land area?", options: ["China", "Canada", "Russia", "United States"], answer: "Russia" },
+            { question: "Who wrote 'Romeo and Juliet'?", options: ["Charles Dickens", "William Shakespeare", "Mark Twain", "Jane Austen"], answer: "William Shakespeare" },
+            { question: "What is the boiling point of water in Celsius?", options: ["0°C", "50°C", "100°C", "212°C"], answer: "100°C" },
+            { question: "What is the largest organ in the human body?", options: ["Heart", "Liver", "Brain", "Skin"], answer: "Skin" },
+            { question: "What is the capital of Canada?", options: ["Toronto", "Vancouver", "Ottawa", "Montreal"], answer: "Ottawa" },
+            { question: "Which famous scientist developed the theory of relativity?", options: ["Isaac Newton", "Galileo Galilei", "Marie Curie", "Albert Einstein"], answer: "Albert Einstein" },
+            { question: "What is the smallest country in the world?", options: ["Monaco", "Nauru", "Vatican City", "San Marino"], answer: "Vatican City" },
+            { question: "Which country gifted the Statue of Liberty to the US?", options: ["Spain", "Germany", "France", "United Kingdom"], answer: "France" },
+            { question: "Who is often considered one of the greatest lightweight fighters in UFC history, known by the nickname 'The Eagle'?", options: ["Conor McGregor", "Dustin Poirier", "Khabib Nurmagomedov", "Tony Ferguson"], answer: "Khabib Nurmagomedov" }
+        ],
+        hard: [
+            { question: "What year did the Berlin Wall fall?", options: ["1989", "1991", "1985", "1990"], answer: "1989" },
+            { question: "What is the capital of Australia?", options: ["Sydney", "Melbourne", "Canberra", "Brisbane"], answer: "Canberra" },
+            { question: "In what year did the Titanic sink?", options: ["1910", "1912", "1914", "1916"], answer: "1912" },
+            { question: "Which gas is most abundant in Earth's atmosphere?", options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Hydrogen"], answer: "Nitrogen" },
+            { question: "What is the largest bone in the human body?", options: ["Tibia", "Femur", "Humerus", "Patella"], answer: "Femur" },
+            { question: "What is the longest-running science fiction TV show?", options: ["Star Trek", "The X-Files", "Doctor Who", "Twilight Zone"], answer: "Doctor Who" },
+            { question: "Who was the first person to circumnavigate the globe?", options: ["Christopher Columbus", "Ferdinand Magellan", "Vasco da Gama", "James Cook"], answer: "Ferdinand Magellan" },
+            { question: "What is the primary function of the mitochondria?", options: ["Digestion", "Cellular respiration", "Photosynthesis", "Protein synthesis"], answer: "Cellular respiration" },
+            { question: "Who painted the Mona Lisa?", options: ["Vincent van Gogh", "Pablo Picasso", "Leonardo da Vinci", "Claude Monet"], answer: "Leonardo da Vinci" },
+            { question: "What is the name of the strait separating Asia and North America?", options: ["Strait of Gibraltar", "Bering Strait", "Strait of Hormuz", "Strait of Malacca"], answer: "Bering Strait" },
+            { question: "What is the process of a solid turning directly into a gas?", options: ["Sublimation", "Condensation", "Evaporation", "Melting"], answer: "Sublimation" },
+            { question: "Which element has the chemical symbol 'Hg'?", options: ["Gold", "Silver", "Mercury", "Helium"], answer: "Mercury" },
+            { question: "What is the capital of New Zealand?", options: ["Auckland", "Wellington", "Christchurch", "Queenstown"], answer: "Wellington" },
+            { question: "Which Roman emperor made Christianity the state religion?", options: ["Nero", "Augustus", "Constantine the Great", "Diocletian"], answer: "Constantine the Great" },
+            { question: "What is the term for a word that is spelled the same forwards and backwards?", options: ["Anagram", "Palindrome", "Homonym", "Synonym"], answer: "Palindrome" }
+        ],
+        super_hard: [
+            { question: "What is the only element in the periodic table that is not a solid, liquid, or gas at standard temperature and pressure?", options: ["Helium", "Bromine", "Mercury", "Neon"], answer: "Helium" },
+            { question: "Who was the last pharaoh of ancient Egypt?", options: ["Cleopatra VII", "Tutankhamun", "Ramses II", "Akhenaten"], answer: "Cleopatra VII" },
+            { question: "In the human body, what is the 'pons' part of?", options: ["The brainstem", "The liver", "The kidney", "The heart"], answer: "The brainstem" },
+            { question: "What is the name of the supercontinent that existed during the late Paleozoic and early Mesozoic eras?", options: ["Gondwana", "Laurasia", "Pangea", "Rodinia"], answer: "Pangea" },
+            { question: "Which mathematician is credited with the invention of the decimal point?", options: ["John Napier", "Isaac Newton", "Gottfried Leibniz", "Leonardo Fibonacci"], answer: "John Napier" },
+            { question: "What is the term for the scientific study of mushrooms?", options: ["Botany", "Mycology", "Geology", "Entomology"], answer: "Mycology" },
+            { question: "Which famous composer was deaf during the latter part of his life?", options: ["Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Ludwig van Beethoven", "Franz Liszt"], answer: "Ludwig van Beethoven" },
+            { question: "What is the largest living primate in the world?", options: ["Gorilla", "Chimpanzee", "Orangutan", "Human"], answer: "Gorilla" },
+            { question: "Which country has the most volcanoes?", options: ["Japan", "Indonesia", "United States", "Russia"], answer: "Indonesia" },
+            { question: "In Greek mythology, who was the god of the sea?", options: ["Zeus", "Hades", "Poseidon", "Ares"], answer: "Poseidon" },
+            { question: "Which of the following is not a primary color of light?", options: ["Red", "Green", "Blue", "Yellow"], answer: "Yellow" },
+            { question: "What is the smallest planet in our solar system?", options: ["Mars", "Mercury", "Pluto", "Earth"], answer: "Mercury" },
+            { question: "Which ancient civilization developed the first known system of writing?", options: ["Sumerians", "Egyptians", "Greeks", "Romans"], answer: "Sumerians" },
+            { question: "What is the name of the galaxy our solar system is in?", options: ["Andromeda", "Triangulum", "Milky Way", "Whirlpool"], answer: "Milky Way" },
+            { question: "Which city is home to the world's largest palace?", options: ["London", "Madrid", "Beijing", "Paris"], answer: "Madrid" }
+        ]
+    },
+    "Programming": {
+        easy: [
+            { question: "What does HTML stand for?", options: ["Hyper Text Markup Language", "Hyperlinks and Text Markup Language", "Home Tool Markup Language", "Hyperlink Tool Markup Language"], answer: "Hyper Text Markup Language" },
+            { question: "What is a variable?", options: ["A function", "A container for data", "A type of loop", "A conditional statement"], answer: "A container for data" },
+            { question: "Which of the following is NOT a programming language?", options: ["Python", "Java", "HTML", "C++"], answer: "HTML" },
+            { question: "What symbol is used to comment a single line in Python?", options: ["//", "/*", "#", "$"], answer: "#" },
+            { question: "What is a 'bug' in programming?", options: ["A feature", "An error or defect", "A type of data", "A comment"], answer: "An error or defect" },
+            { question: "What does JS stand for?", options: ["Java Syntax", "Jinja Script", "JSON Script", "JavaScript"], answer: "JavaScript" },
+            { question: "What is a loop primarily used for?", options: ["To define a variable", "To make a decision", "To repeat a block of code", "To declare a function"], answer: "To repeat a block of code" },
+            { question: "What does a semicolon at the end of a line typically do in many programming languages?", options: ["Marks the end of a function", "Separates statements", "Defines a variable", "Creates a comment"], answer: "Separates statements" },
+            { question: "What is the process of finding and fixing errors in code called?", options: ["Compiling", "Executing", "Debugging", "Linking"], answer: "Debugging" },
+            { question: "Which of these is a front-end framework?", options: ["Django", "React", "Rails", "Spring"], answer: "React" }
+        ],
+        medium: [
+            { question: "What is the purpose of a 'for' loop?", options: ["To define a function", "To repeat a block of code a specific number of times", "To make a decision", "To store data"], answer: "To repeat a block of code a specific number of times" },
+            { question: "Which method is used to write an output in the console in JavaScript?", options: ["System.out.println()", "console.log()", "print()", "cout <<"], answer: "console.log()" },
+            { question: "What does CSS stand for?", options: ["Counter Style Sheets", "Computer Style Sheets", "Cascading Style Sheets", "Creative Style Sheets"], answer: "Cascading Style Sheets" },
+            { question: "What is a boolean data type?", options: ["A type of number", "A string", "A data type with only two possible values (true/false)", "A list of values"], answer: "A data type with only two possible values (true/false)" },
+            { question: "In Java, which keyword is used to create a new object?", options: ["this", "new", "class", "void"], answer: "new" },
+            { question: "In object-oriented programming, what is a 'class'?", options: ["A function that returns a value", "A container for data", "A blueprint for creating objects", "A type of loop"], answer: "A blueprint for creating objects" },
+            { question: "What is the main difference between == and === in JavaScript?", options: ["`==` compares value, while `===` compares value and type", "They are identical", "`===` compares value, while `==` compares value and type", "They are used for different data types"], answer: "`==` compares value, while `===` compares value and type" },
+            { question: "What does HTTP stand for?", options: ["Hypertext Transfer Protocol", "Hypertext Test Protocol", "Hyper Transfer Protocol", "Hyperlink and Text Protocol"], answer: "Hypertext Transfer Protocol" },
+            { question: "Which of the following is a dynamically typed language?", options: ["C++", "Java", "Python", "Rust"], answer: "Python" },
+            { question: "What is a 'database'?", options: ["A type of server", "A tool for editing code", "An organized collection of structured information", "A programming language"], answer: "An organized collection of structured information" }
+        ],
+        hard: [
+            { question: "What is the difference between `let` and `const` in JavaScript?", options: ["`let` is for numbers, `const` is for strings", "`const` variables can be reassigned, `let` cannot", "`let` is block-scoped, `const` is function-scoped", "`const` variables cannot be reassigned after declaration, while `let` can"], answer: "`const` variables cannot be reassigned after declaration, while `let` can" },
+            { question: "What is a 'closure' in JavaScript?", options: ["A loop that never ends", "A function that has access to its outer function's scope even after the outer function has returned", "A type of variable", "A way to close a program"], answer: "A function that has access to its outer function's scope even after the outer function has returned" },
+            { question: "What is the main purpose of a 'git commit' command?", options: ["To send code to a remote repository", "To save changes to the local repository with a message", "To switch branches", "To merge two branches"], answer: "To save changes to the local repository with a message" },
+            { question: "What is an 'API'?", options: ["Application Protocol Interface", "Application Programming Interface", "Advanced Programming Instruction", "Automated Process Integration"], answer: "Application Programming Interface" },
+            { question: "What does 'SOLID' stand for in software design principles?", options: ["Simple, Object-Oriented, Logical, Integrated, Dynamic", "Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion", "Structured, Object-based, Looped, Iterative, Distributed", "Scalable, Optimized, Lightweight, Interactive, Distributed"], answer: "Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion" },
+            { question: "What is the 'DRY' principle in software development?", options: ["Don't Repeat Yourself", "Do Repeat Yourself", "Don't Remember Your Code", "Do Read Your Code"], answer: "Don't Repeat Yourself" },
+            { question: "What is a 'pointer' in C++?", options: ["A variable that stores a memory address", "A new class instance", "A type of function", "A constant value"], answer: "A variable that stores a memory address" },
+            { question: "What is 'recursion'?", options: ["A function that calls itself", "A type of sorting algorithm", "A method for debugging code", "A variable that is globally accessible"], answer: "A function that calls itself" },
+            { question: "What is 'asynchronous programming'?", options: ["Code that runs slower than normal", "Code that executes without blocking the main program flow", "A type of programming language", "A method for parallel computing"], answer: "Code that executes without blocking the main program flow" },
+            { question: "What does 'SQL' stand for?", options: ["Simple Query Language", "Structured Question Language", "System Query Language", "Structured Query Language"], answer: "Structured Query Language" },
+            { question: "What is the 'DOM' in web development?", options: ["Document Object Model", "Dynamic Object Module", "Data Object Model", "Document Order Model"], answer: "Document Object Model" },
+            { question: "What is a 'hash map'?", options: ["A type of encryption", "A data structure that stores key-value pairs", "A front-end library", "A database query"], answer: "A data structure that stores key-value pairs" },
+            { question: "What is 'polymorphism' in OOP?", options: ["The ability to create multiple objects from a single class", "The process of a function calling itself", "A variable with multiple data types", "The ability of an object to take on many forms"], answer: "The ability of an object to take on many forms" },
+            { question: "Which design pattern ensures a class has only one instance?", options: ["Factory", "Singleton", "Adapter", "Observer"], answer: "Singleton" },
+            { question: "What is the purpose of a 'foreign key' in a relational database?", options: ["To define a primary key", "To encrypt data", "To establish a link between two tables", "To delete data from a table"], answer: "To establish a link between two tables" }
+        ],
+        super_hard: [
+            { question: "What is the only element in the periodic table that is not a solid, liquid, or gas at standard temperature and pressure?", options: ["Helium", "Bromine", "Mercury", "Neon"], answer: "Helium" },
+            { question: "Who was the last pharaoh of ancient Egypt?", options: ["Cleopatra VII", "Tutankhamun", "Ramses II", "Akhenaten"], answer: "Cleopatra VII" },
+            { question: "In the human body, what is the 'pons' part of?", options: ["The brainstem", "The liver", "The kidney", "The heart"], answer: "The brainstem" },
+            { question: "What is the name of the supercontinent that existed during the late Paleozoic and early Mesozoic eras?", options: ["Gondwana", "Laurasia", "Pangea", "Rodinia"], answer: "Pangea" },
+            { question: "Which mathematician is credited with the invention of the decimal point?", options: ["John Napier", "Isaac Newton", "Gottfried Leibniz", "Leonardo Fibonacci"], answer: "John Napier" },
+            { question: "What is the term for the scientific study of mushrooms?", options: ["Botany", "Mycology", "Geology", "Entomology"], answer: "Mycology" },
+            { question: "Which famous composer was deaf during the latter part of his life?", options: ["Wolfgang Amadeus Mozart", "Johann Sebastian Bach", "Ludwig van Beethoven", "Franz Liszt"], answer: "Ludwig van Beethoven" },
+            { question: "What is the largest living primate in the world?", options: ["Gorilla", "Chimpanzee", "Orangutan", "Human"], answer: "Gorilla" },
+            { question: "Which country has the most volcanoes?", options: ["Japan", "Indonesia", "United States", "Russia"], answer: "Indonesia" },
+            { question: "In Greek mythology, who was the god of the sea?", options: ["Zeus", "Hades", "Poseidon", "Ares"], answer: "Poseidon" },
+            { question: "Which of the following is not a primary color of light?", options: ["Red", "Green", "Blue", "Yellow"], answer: "Yellow" },
+            { question: "What is the smallest planet in our solar system?", options: ["Mars", "Mercury", "Pluto", "Earth"], answer: "Mercury" },
+            { question: "Which ancient civilization developed the first known system of writing?", options: ["Sumerians", "Egyptians", "Greeks", "Romans"], answer: "Sumerians" },
+            { question: "What is the name of the galaxy our solar system is in?", options: ["Andromeda", "Triangulum", "Milky Way", "Whirlpool"], answer: "Milky Way" },
+            { question: "Which city is home to the world's largest palace?", options: ["London", "Madrid", "Beijing", "Paris"], answer: "Madrid" }
+        ]
+    }
+};
+
+let currentQuestions = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let wrongAnswers = 0;
+let timeLeft = 10;
+let timerInterval;
+let selectedCategory = '';
+let selectedDifficulty = '';
+let isPaused = false;
+
+// Get button and modal elements
+const quizContainer = document.getElementById("quiz-container");
+const optionsContainer = document.getElementById("options");
+const topBar = document.querySelector(".top-bar");
+const pauseBtn = document.getElementById("pause-btn");
+const exitBtn = document.getElementById("exit-btn");
+
+function shuffleArray(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+// Function to handle page transitions
+function transitionPage(currentPageId, nextPageId) {
+    const currentPage = document.getElementById(currentPageId);
+    const nextPage = document.getElementById(nextPageId);
+
+    // Fade out current page
+    currentPage.classList.add('page-exit');
+
+    setTimeout(() => {
+        currentPage.style.display = 'none';
+        currentPage.classList.remove('page-exit');
+
+        // Fade in next page
+        nextPage.style.display = 'block';
+        nextPage.classList.add('page-enter');
+        setTimeout(() => {
+            nextPage.classList.add('page-enter-active');
+        }, 10);
+        
+    }, 500); // Match this with the transition duration
+}
+
+function startQuiz(difficulty) {
+    selectedDifficulty = difficulty;
+    if (!allQuestions[selectedCategory] || !allQuestions[selectedCategory][difficulty]) {
+        console.error("Error: Selected category or difficulty does not exist.");
+        return; 
+    }
+    
+    currentQuestions = [...allQuestions[selectedCategory][difficulty]];
+    shuffleArray(currentQuestions);
+
+    currentQuestionIndex = 0;
+    score = 0;
+    wrongAnswers = 0;
+    
+    transitionPage("welcome-screen", "quiz-game");
+    
+    // Show the top bar with buttons
+    topBar.classList.add('active');
+
+    updateProgressBar();
+    resetTimer();
+    showQuestion();
+    startTimer();
+}
+
+function showQuestion() {
+    const questionData = currentQuestions[currentQuestionIndex];
+    document.getElementById("question").textContent = questionData.question;
+    optionsContainer.innerHTML = "";
+    document.getElementById("feedback").textContent = "";
+
+    shuffleArray(questionData.options);
+
+    questionData.options.forEach(option => {
+        const button = document.createElement("div");
+        button.classList.add("option");
+        button.textContent = option;
+        button.onclick = () => {
+            checkAnswer(option, button);
+        };
+        optionsContainer.appendChild(button);
+    });
+}
+
+function checkAnswer(selectedOption, button) {
+    if (isPaused) return; // Do nothing if the game is paused
+    clearInterval(timerInterval);
+
+    const questionData = currentQuestions[currentQuestionIndex];
+    const allOptions = document.querySelectorAll('.option');
+    
+    allOptions.forEach(opt => {
+        opt.style.pointerEvents = 'none';
+        if (opt.textContent === questionData.answer) {
+            opt.classList.add('correct');
+        }
+    });
+
+    if (selectedOption === questionData.answer) {
+        score++;
+        document.getElementById("feedback").textContent = "✅ Correct!";
+        document.getElementById("feedback").style.color = "green";
+        correctSynth.triggerAttackRelease("C5", "8n");
+    } else {
+        wrongAnswers++;
+        button.classList.add('wrong');
+        document.getElementById("feedback").textContent = "❌ Wrong!";
+        document.getElementById("feedback").style.color = "red";
+        wrongSynth.triggerAttackRelease("C2", "4n");
+    }
+
+    setTimeout(() => {
+        allOptions.forEach(opt => opt.style.pointerEvents = 'auto');
+        currentQuestionIndex++;
+        updateProgressBar();
+        if (currentQuestionIndex < currentQuestions.length) {
+            resetTimer();
+            showQuestion();
+            startTimer();
+        } else {
+            endQuiz();
+        }
+    }, 1000);
+}
+
+function startTimer() {
+    if (isPaused) return;
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").textContent = timeLeft;
+        if (timeLeft <= 0) {
+            wrongAnswers++;
+            currentQuestionIndex++;
+            updateProgressBar();
+            if (currentQuestionIndex < currentQuestions.length) {
+                resetTimer();
+                showQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+    }, 1000);
+}
+
+function resetTimer() {
+    if (selectedDifficulty === 'hard') {
+        timeLeft = 15;
+    } else if (selectedDifficulty === 'super_hard') {
+        timeLeft = 15;
+    } else {
+        timeLeft = 10;
+    }
+    document.getElementById("timer").textContent = timeLeft;
+}
+
+function updateProgressBar() {
+    const progressBar = document.getElementById("progress-bar");
+    const progress = (currentQuestionIndex / currentQuestions.length) * 100;
+    progressBar.style.width = progress + "%";
+}
+
+function updateLocalHighScore() {
+    let currentHighScore = localStorage.getItem('quizHighScore');
+    currentHighScore = currentHighScore ? parseInt(currentHighScore, 10) : 0;
+    const highScoreElement = document.getElementById('leaderboard-list');
+
+    if (highScoreElement) {
+        if (score > currentHighScore) {
+            localStorage.setItem('quizHighScore', score);
+            highScoreElement.innerHTML = `<li>Highest Score: <strong>${score}</strong></li>`;
+            return true;
+        } else {
+            highScoreElement.innerHTML = `<li>Highest Score: <strong>${currentHighScore}</strong></li>`;
+            return false;
+        }
+    }
+    return false;
+}
+
+function endQuiz() {
+    clearInterval(timerInterval);
+    
+    document.getElementById("quiz-game").style.display = "none";
+    document.getElementById("score-modal").style.display = "flex";
+    
+    document.getElementById("final-score").textContent = `Your final score: ${score} / ${currentQuestions.length}`;
+    document.getElementById("correct-count").textContent = score;
+    document.getElementById("wrong-count").textContent = wrongAnswers;
+
+    const isNewHighScore = updateLocalHighScore();
+    const highScoreMessage = document.getElementById("high-score-message");
+    if (isNewHighScore) {
+        highScoreMessage.textContent = "🎉 New Personal High Score! 🎉";
+        for (let i = 0; i < 50; i++) {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = `${Math.random() * 100}vw`;
+            confetti.style.animationDuration = `${Math.random() * 2 + 1}s`;
+            confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 2500);
+        }
+    } else {
+        highScoreMessage.textContent = "";
+    }
+    
+    // Hide the top bar with buttons
+    topBar.classList.remove('active');
+}
+
+function togglePause() {
+    isPaused = !isPaused;
+    if (isPaused) {
+        clearInterval(timerInterval);
+        pauseBtn.textContent = "Resume";
+        document.getElementById("options").style.pointerEvents = 'none'; // Disable clicking options
+    } else {
+        startTimer();
+        pauseBtn.textContent = "Pause";
+        document.getElementById("options").style.pointerEvents = 'auto'; // Enable clicking options
+    }
+}
+
+// Event listeners for the new buttons
+pauseBtn.addEventListener("click", togglePause);
+exitBtn.addEventListener("click", endQuiz);
+
+document.querySelectorAll('#category-selection .selection-btn').forEach(button => {
+    button.addEventListener('click', (e) => {
+        selectedCategory = e.target.getAttribute('data-category');
+        document.getElementById('category-selection').style.display = 'none';
+        document.getElementById('category-prompt').style.display = 'none';
+        document.getElementById('difficulty-selection').style.display = 'flex';
+        document.getElementById('difficulty-prompt').style.display = 'block';
+    });
+});
+
+document.querySelectorAll('#difficulty-selection .selection-btn').forEach(button => {
+    button.addEventListener('click', (e) => {
+        const difficulty = e.target.getAttribute('data-difficulty');
+        startQuiz(difficulty);
+    });
+});
+
+document.getElementById('back-btn').addEventListener('click', () => {
+    document.getElementById('difficulty-selection').style.display = 'none';
+    document.getElementById('difficulty-prompt').style.display = 'none';
+    document.getElementById('category-selection').style.display = 'flex';
+    document.getElementById('category-prompt').style.display = 'block';
+});
+
+document.getElementById("restart-btn").onclick = () => {
+    document.getElementById("score-modal").style.display = "none";
+    document.getElementById("welcome-screen").style.display = "block";
+    document.getElementById('category-selection').style.display = 'flex';
+    document.getElementById('category-prompt').style.display = 'block';
+    document.getElementById('difficulty-selection').style.display = 'none';
+    document.getElementById('difficulty-prompt').style.display = 'none';
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const highScore = localStorage.getItem('quizHighScore');
+    const highScoreElement = document.getElementById('leaderboard-list');
+    if (highScoreElement) {
+        if (highScore) {
+            highScoreElement.innerHTML = `<li>Highest Score: <strong>${highScore}</strong></li>`;
+        } else {
+            highScoreElement.innerHTML = `<li>No scores yet! Be the first!</li>`;
+        }
+    }
+});
+</script>
+</body>
+</html>
